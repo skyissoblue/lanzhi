@@ -48,6 +48,12 @@ void main() {
     final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
     expect(chart.minScaleX, 0.12);
     expect(chart.maxScaleX, 3.0);
+    expect(chart.chartColors.upColor, const Color(0xFFF52D3A));
+    expect(chart.chartColors.dnColor, const Color(0xFF00A65A));
+    expect(chart.chartColors.volUpColor, const Color(0xFFF52D3A));
+    expect(chart.chartColors.volDnColor, const Color(0xFF00A65A));
+    expect(chart.chartColors.nowPriceUpColor, const Color(0xFFF52D3A));
+    expect(chart.chartColors.nowPriceDnColor, const Color(0xFF00A65A));
     expect(find.textContaining('000001'), findsOneWidget);
     final volume = tester.widget<Switch>(
       find.byKey(const ValueKey('indicator-成交量')),

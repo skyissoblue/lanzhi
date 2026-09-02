@@ -6,6 +6,17 @@ import 'package:k_chart_plus/k_chart_plus.dart';
 import '../widgets/indicator_panel.dart';
 import '../services/api_service.dart';
 
+const _chinaRiseColor = Color(0xFFF52D3A);
+const _chinaFallColor = Color(0xFF00A65A);
+const _chinaKChartColors = KChartColors(
+  upColor: _chinaRiseColor,
+  dnColor: _chinaFallColor,
+  volUpColor: _chinaRiseColor,
+  volDnColor: _chinaFallColor,
+  nowPriceUpColor: _chinaRiseColor,
+  nowPriceDnColor: _chinaFallColor,
+);
+
 enum KlinePeriod { daily, weekly, monthly, yearly }
 
 extension on KlinePeriod {
@@ -102,7 +113,13 @@ class _KlinePageState extends State<KlinePage> {
   ];
 
   List<SecondaryIndicator> get _secondaryIndicators => [
-    if (_indicators.macd) MACDIndicator(),
+    if (_indicators.macd)
+      MACDIndicator(
+        indicatorStyle: const MACDStyle(
+          upColor: _chinaRiseColor,
+          dnColor: _chinaFallColor,
+        ),
+      ),
     if (_indicators.kdj) KDJIndicator(),
     if (_indicators.rsi) RSIIndicator(),
   ];
@@ -183,7 +200,7 @@ class _KlinePageState extends State<KlinePage> {
             child: KChartWidget(
               _data,
               const KChartStyle(),
-              const KChartColors(),
+              _chinaKChartColors,
               minScaleX: 0.12,
               maxScaleX: 3.0,
               isTrendLine: false,

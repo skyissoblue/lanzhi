@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import 'kline_page.dart';
+import 'trend_pool_sectors.dart';
 
 class TrendPoolPage extends StatefulWidget {
   const TrendPoolPage({super.key});
@@ -20,9 +22,6 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
 
   List<Map<String, dynamic>> _rows(Map<String, dynamic> data, String key) =>
       (data[key] as List? ?? const []).cast<Map<String, dynamic>>();
-
-  String _number(dynamic value) =>
-      value is num ? value.toStringAsFixed(2) : '—';
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -58,6 +57,18 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
         final added = current.where((row) => row['is_new'] == true).toList();
         final exited = _rows(data, 'exited');
         final rows = [current, added, exited][_filter];
+        final groups = <String, List<Map<String, dynamic>>>{};
+        for (final row in rows) {
+          final sector = trendPoolSector(row['symbol'] as String, row['industry']);
+          (groups[sector] ??= []).add(row);
+        }
+        final sectors = groups.entries.toList()
+          ..sort((a, b) {
+            if (a.key == '未分类') return 1;
+            if (b.key == '未分类') return -1;
+            final count = b.value.length.compareTo(a.value.length);
+            return count == 0 ? a.key.compareTo(b.key) : count;
+          });
         final stats = history.firstWhere((row) => row['trade_date'] == date);
         final eligible = stats['eligible_count'] as num;
         final rate = eligible > 0 ? current.length * 100 / eligible : 0;
@@ -111,26 +122,78 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
               child: rows.isEmpty
                   ? const Center(child: Text('暂无标的'))
                   : ListView.builder(
-                      itemCount: rows.length,
+                      itemCount: sectors.length,
                       itemBuilder: (context, index) {
-                        final row = rows[index];
+                        final sector = sectors[index];
                         return ListTile(
-                          title: Text('${row['name']}  ${row['symbol']}'),
-                          subtitle: Text(
-                            'RPS60 ${_number(row['rps60'])} · '
-                            '120 ${_number(row['rps120'])} · '
-                            '200 ${_number(row['rps200'])}\n'
-                            '收盘 ${_number(row['close_price'])} · '
-                            '5周 ${_number(row['ma5w'])} · '
-                            '10周 ${_number(row['ma10w'])}',
+                          title: Text(sector.key),
+                          trailing: Text('${sector.value.length} 只 ›'),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => _SectorStocksPage(
+                                sector: sector.key,
+                                date: date,
+                                rows: sector.value,
+                              ),
+                            ),
                           ),
-                          isThreeLine: true,
-                          trailing: row['is_new'] == true ? const Text('新进') : null,
                         );
                       },
                     ),
             ),
           ],
+        );
+      },
+    ),
+  );
+}
+
+class _SectorStocksPage extends StatelessWidget {
+  const _SectorStocksPage({
+    required this.sector,
+    required this.date,
+    required this.rows,
+  });
+
+  final String sector;
+  final String date;
+  final List<Map<String, dynamic>> rows;
+
+  String _number(Object? value) =>
+      value is num ? value.toStringAsFixed(2) : '—';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('$sector · ${rows.length} 只')),
+    body: ListView.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final row = rows[index];
+        final symbol = row['symbol'] as String;
+        final name = row['name'] as String;
+        return ListTile(
+          title: Text('$name  $symbol'),
+          subtitle: Text(
+            'RPS60 ${_number(row['rps60'])} · '
+            '120 ${_number(row['rps120'])} · '
+            '200 ${_number(row['rps200'])}\n'
+            '收盘 ${_number(row['close_price'])} · '
+            '5周 ${_number(row['ma5w'])} · '
+            '10周 ${_number(row['ma10w'])}'
+            '${row['trade_date'] != date ? ' · ${row['trade_date']}' : ''}',
+          ),
+          isThreeLine: true,
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => KlinePage(
+                stockCode: symbol.split('.').first,
+                stockName: name,
+              ),
+            ),
+          ),
         );
       },
     ),

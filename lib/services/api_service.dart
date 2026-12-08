@@ -82,7 +82,7 @@ class ApiService {
   Future<Map<String, dynamic>> getTrendPool([String? day]) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/trend-pool',
-      queryParameters: {if (day != null) 'day': day},
+      queryParameters: {'day': ?day},
     );
     return response.data ?? const {};
   }

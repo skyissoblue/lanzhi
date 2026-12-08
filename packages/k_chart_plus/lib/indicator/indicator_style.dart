@@ -12,7 +12,12 @@ class IndicatorStyle {
 
 class MAStyle extends IndicatorStyle {
   final List<Color> maColors;
+  final double legendFontSize;
+  final FontWeight legendFontWeight;
   const MAStyle({
+    super.lineWidth,
+    this.legendFontSize = 10,
+    this.legendFontWeight = FontWeight.normal,
     this.maColors = const [
       Color(0xFFFFC634),
       Color(0xff35cdac),

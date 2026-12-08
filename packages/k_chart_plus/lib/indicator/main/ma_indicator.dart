@@ -44,7 +44,8 @@ class MAIndicator extends MainIndicator<CandleEntity, MAStyle> {
           text:
               "MA${calcParams[i]}:${formatNumber(entity.maValueList![i], precision)}  ",
           style: TextStyle(
-            fontSize: 10,
+            fontSize: indicatorStyle.legendFontSize,
+            fontWeight: indicatorStyle.legendFontWeight,
             color: indicatorStyle.getMAColor(i),
           ),
         );

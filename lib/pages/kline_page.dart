@@ -8,6 +8,18 @@ import '../services/api_service.dart';
 
 const _chinaRiseColor = Color(0xFFF52D3A);
 const _chinaFallColor = Color(0xFF00A65A);
+const _priceChartStyle = KChartStyle.withDimensions(
+  pointWidth: 7,
+  candleWidth: 4.2,
+  candleLineWidth: 0.8,
+  volWidth: 4.2,
+);
+const _priceMAStyle = MAStyle(
+  lineWidth: 1.7,
+  legendFontSize: 11,
+  legendFontWeight: FontWeight.w600,
+  maColors: [Color(0xFF252938), Color(0xFF9C6100), Color(0xFF6950A1)],
+);
 const _chinaKChartColors = KChartColors(
   upColor: _chinaRiseColor,
   dnColor: _chinaFallColor,
@@ -109,7 +121,7 @@ class _KlinePageState extends State<KlinePage> {
   }
 
   List<MainIndicator> get _mainIndicators => [
-    MAIndicator(calcParams: const [5, 10, 20]),
+    MAIndicator(calcParams: const [5, 10, 20], indicatorStyle: _priceMAStyle),
   ];
 
   List<SecondaryIndicator> get _secondaryIndicators => [
@@ -118,6 +130,7 @@ class _KlinePageState extends State<KlinePage> {
         indicatorStyle: const MACDStyle(
           upColor: _chinaRiseColor,
           dnColor: _chinaFallColor,
+          macdWidth: 4.2,
         ),
       ),
     if (_indicators.kdj) KDJIndicator(),
@@ -199,7 +212,7 @@ class _KlinePageState extends State<KlinePage> {
             color: Colors.white,
             child: KChartWidget(
               _data,
-              const KChartStyle(),
+              _priceChartStyle,
               _chinaKChartColors,
               minScaleX: 0.12,
               maxScaleX: 3.0,

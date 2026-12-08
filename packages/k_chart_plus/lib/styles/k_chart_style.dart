@@ -109,14 +109,14 @@ class KChartStyle {
   final double space = 4.0;
 
   ///point-to-point distance
-  final double pointWidth = 11.0;
+  final double pointWidth;
 
   ///candle width
-  final double candleWidth = 8.5;
-  final double candleLineWidth = 1.0;
+  final double candleWidth;
+  final double candleLineWidth;
 
   ///vol column width
-  final double volWidth = 8.5;
+  final double volWidth;
 
   ///vertical-horizontal cross line width
   final double crossWidth = 0.8;
@@ -135,5 +135,14 @@ class KChartStyle {
   ///customize the time below
   final List<String>? dateTimeFormat;
 
-  const KChartStyle([this.dateTimeFormat]);
+  const KChartStyle([List<String>? dateTimeFormat])
+      : this.withDimensions(dateTimeFormat: dateTimeFormat);
+
+  const KChartStyle.withDimensions({
+    this.dateTimeFormat,
+    this.pointWidth = 11.0,
+    this.candleWidth = 8.5,
+    this.candleLineWidth = 1.0,
+    this.volWidth = 8.5,
+  });
 }

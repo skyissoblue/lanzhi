@@ -9,6 +9,7 @@ import '../widgets/voice_button.dart';
 import 'kline_page.dart';
 import 'profile_page.dart';
 import 'watchlist_page.dart';
+import 'trend_pool_page.dart';
 
 Future<String?> showComboNameDialog(
   BuildContext context,
@@ -159,7 +160,19 @@ class _HomePageState extends ConsumerState<HomePage> {
     final state = ref.watch(sessionProvider);
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(title: Text(['澜知选股', '我的自选', '我的'][_tabIndex])),
+      appBar: AppBar(
+        title: Text(['澜知选股', '我的自选', '我的'][_tabIndex]),
+        actions: [
+          IconButton(
+            tooltip: '趋势股票池',
+            icon: const Icon(Icons.insights_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TrendPoolPage()),
+            ),
+          ),
+        ],
+      ),
       body: [
         _selectionBody(state),
         const WatchlistPage(),

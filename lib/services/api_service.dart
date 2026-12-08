@@ -78,6 +78,14 @@ class ApiService {
   }
 
   final Dio _dio;
+
+  Future<Map<String, dynamic>> getTrendPool([String? day]) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/trend-pool',
+      queryParameters: {if (day != null) 'day': day},
+    );
+    return response.data ?? const {};
+  }
   int lastSessionTotal = 0;
 
   Future<Map<String, dynamic>> register(

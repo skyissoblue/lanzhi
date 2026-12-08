@@ -131,6 +131,18 @@ class _KChartWidgetState extends State<KChartWidget>
   }
 
   @override
+  void didUpdateWidget(covariant KChartWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldInitialScale = oldWidget.initialScaleX.clamp(
+      oldWidget.minScaleX,
+      oldWidget.maxScaleX,
+    );
+    if (mScrollX == 0 && mScaleX == oldInitialScale) {
+      mScaleX = _initialScaleX;
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
   }

@@ -8,6 +8,8 @@ import '../services/api_service.dart';
 
 const _chinaRiseColor = Color(0xFFF52D3A);
 const _chinaFallColor = Color(0xFF00A65A);
+const _defaultVisibleCandles = 200;
+const _rightChartPadding = 16.0;
 const _priceChartStyle = KChartStyle.withDimensions(
   topPadding: 32,
   pointWidth: 7,
@@ -221,27 +223,36 @@ class _KlinePageState extends State<KlinePage> {
           child: ColoredBox(
             key: ValueKey('kline-chart-${_period.name}'),
             color: Colors.white,
-            child: KChartWidget(
-              _data,
-              _priceChartStyle,
-              _chinaKChartColors,
-              initialScaleX: 0.72,
-              xFrontPadding: 16,
-              minScaleX: 0.12,
-              maxScaleX: 3.0,
-              isTrendLine: false,
-              mainIndicators: _mainIndicators,
-              secondaryIndicators: _secondaryIndicators,
-              volHidden: !_indicators.volume,
-              mBaseHeight: 330,
-              mSecondaryHeight: 90,
-              isTapShowInfoDialog: true,
-              detailBuilder: (entity) => Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  '开 ${entity.open.toStringAsFixed(2)}  高 ${entity.high.toStringAsFixed(2)}  低 ${entity.low.toStringAsFixed(2)}  收 ${entity.close.toStringAsFixed(2)}',
-                ),
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Keep the first candle body inside the left edge.
+                final defaultSpan =
+                    _priceChartStyle.pointWidth * _defaultVisibleCandles +
+                    _priceChartStyle.candleWidth / 2 +
+                    _rightChartPadding;
+                return KChartWidget(
+                  _data,
+                  _priceChartStyle,
+                  _chinaKChartColors,
+                  initialScaleX: constraints.maxWidth / defaultSpan,
+                  xFrontPadding: _rightChartPadding,
+                  minScaleX: 0.12,
+                  maxScaleX: 3.0,
+                  isTrendLine: false,
+                  mainIndicators: _mainIndicators,
+                  secondaryIndicators: _secondaryIndicators,
+                  volHidden: !_indicators.volume,
+                  mBaseHeight: 330,
+                  mSecondaryHeight: 90,
+                  isTapShowInfoDialog: true,
+                  detailBuilder: (entity) => Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      '开 ${entity.open.toStringAsFixed(2)}  高 ${entity.high.toStringAsFixed(2)}  低 ${entity.low.toStringAsFixed(2)}  收 ${entity.close.toStringAsFixed(2)}',
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -5,7 +5,7 @@ import 'package:k_chart_plus/k_chart_plus.dart';
 import 'package:voice_stock_picker/widgets/indicator_panel.dart';
 
 void main() {
-  double chartScale(WidgetTester tester) {
+  dynamic chartPainter(WidgetTester tester) {
     final paints = tester.widgetList<CustomPaint>(
       find.descendant(
         of: find.byType(KChartWidget),
@@ -15,8 +15,11 @@ void main() {
     final chart = paints.firstWhere(
       (paint) => paint.painter.runtimeType.toString() == 'ChartPainter',
     );
-    return (chart.painter as dynamic).scaleX as double;
+    return chart.painter;
   }
+
+  double chartScale(WidgetTester tester) =>
+      chartPainter(tester).scaleX as double;
 
   Future<void> pinch(
     WidgetTester tester, {
@@ -37,6 +40,8 @@ void main() {
   }
 
   testWidgets('K线页面渲染示例数据和默认成交量', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       const MaterialApp(
         home: KlinePage(stockCode: '000001', stockName: '平安银行'),
@@ -46,7 +51,9 @@ void main() {
 
     expect(find.byKey(const ValueKey('kline-chart-daily')), findsOneWidget);
     final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
-    expect(chartScale(tester), 0.72);
+    final painter = chartPainter(tester);
+    expect(painter.mStopIndex - painter.mStartIndex + 1, 200);
+    expect(painter.mStopIndex, chart.datas!.length - 1);
     expect(chart.xFrontPadding, 16);
     final movingAverage = chart.mainIndicators.whereType<MAIndicator>().single;
     expect(movingAverage.calcParams, [5, 10, 20, 60, 120, 200]);

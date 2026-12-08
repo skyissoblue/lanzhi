@@ -1,10 +1,42 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_stock_picker/pages/kline_page.dart';
 import 'package:k_chart_plus/k_chart_plus.dart';
+import 'package:voice_stock_picker/services/api_service.dart';
 import 'package:voice_stock_picker/widgets/indicator_panel.dart';
 
 void main() {
+  final bars = List.generate(260, (index) {
+    final date = DateTime.utc(2024, 1, 1).add(Duration(days: index));
+    final close = 10.0 + index / 10;
+    return {
+      'date': date.toIso8601String(),
+      'open': close - 0.1,
+      'high': close + 0.2,
+      'low': close - 0.2,
+      'close': close,
+      'volume': 1000,
+    };
+  });
+
+  ApiService apiFor(List<Map<String, Object>> response) {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          expect(options.path, '/api/stock/000001/kline');
+          expect(options.queryParameters, {
+            'period': 'daily',
+            'source': 'tdx_qfq',
+          });
+          handler.resolve(Response(requestOptions: options, data: response));
+        },
+      ),
+    );
+    return ApiService(dio: dio);
+  }
+
   dynamic chartPainter(WidgetTester tester) {
     final paints = tester.widgetList<CustomPaint>(
       find.descendant(
@@ -39,18 +71,23 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('K线页面渲染示例数据和默认成交量', (tester) async {
+  testWidgets('K线页面渲染前复权行情和默认成交量', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      const MaterialApp(
-        home: KlinePage(stockCode: '000001', stockName: '平安银行'),
+      MaterialApp(
+        home: KlinePage(
+          stockCode: '000001',
+          stockName: '平安银行',
+          apiService: apiFor(bars),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('kline-chart-daily')), findsOneWidget);
     final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
+    expect(chart.datas!.last.close, bars.last['close']);
     final painter = chartPainter(tester);
     expect(painter.mStopIndex - painter.mStartIndex + 1, 200);
     expect(painter.mStopIndex, chart.datas!.length - 1);
@@ -76,7 +113,7 @@ void main() {
 
   testWidgets('K线支持日周月年周期切换', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: KlinePage(stockCode: '000001')),
+      MaterialApp(home: KlinePage(stockCode: '000001', apiService: apiFor(bars))),
     );
     await tester.pumpAndSettle();
 
@@ -96,7 +133,7 @@ void main() {
 
   testWidgets('任意方向向内缩小、向外放大且不依赖焦点', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: KlinePage(stockCode: '000001')),
+      MaterialApp(home: KlinePage(stockCode: '000001', apiService: apiFor(bars))),
     );
     await tester.pumpAndSettle();
 
@@ -124,6 +161,15 @@ void main() {
       secondEnd: center + const Offset(0, 90),
     );
     expect(chartScale(tester), greaterThan(afterHorizontalPinchIn));
+  });
+
+  testWidgets('没有前复权行情时不绘制示例K线', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: KlinePage(stockCode: '000001', apiService: apiFor([]))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('暂无前复权行情'), findsOneWidget);
+    expect(find.byType(KChartWidget), findsNothing);
   });
 
   testWidgets('指标开关可同时启用 MACD KDJ RSI', (tester) async {

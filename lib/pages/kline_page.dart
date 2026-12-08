@@ -71,10 +71,16 @@ class _Bar {
 }
 
 class KlinePage extends StatefulWidget {
-  const KlinePage({super.key, required this.stockCode, this.stockName});
+  const KlinePage({
+    super.key,
+    required this.stockCode,
+    this.stockName,
+    this.apiService,
+  });
 
   final String stockCode;
   final String? stockName;
+  final ApiService? apiService;
 
   @override
   State<KlinePage> createState() => _KlinePageState();
@@ -82,25 +88,26 @@ class KlinePage extends StatefulWidget {
 
 class _KlinePageState extends State<KlinePage> {
   late final IndicatorController _indicators;
-  late List<_Bar> _dailyBars;
-  late List<KLineEntity> _data;
+  List<_Bar> _dailyBars = [];
+  List<KLineEntity> _data = [];
+  bool _loading = true;
+  bool _loadFailed = false;
   KlinePeriod _period = KlinePeriod.daily;
 
   @override
   void initState() {
     super.initState();
     _indicators = IndicatorController()..addListener(_refreshIndicators);
-    _dailyBars = _sampleDailyBars();
-    _data = _entitiesFor(_period);
-    _calculate();
-    _loadRealBars();
+    _loadAdjustedBars();
   }
 
-  Future<void> _loadRealBars() async {
+  Future<void> _loadAdjustedBars() async {
     try {
-      final rows = await ApiService().getKline(widget.stockCode);
-      if (rows.isEmpty || !mounted) return;
-      _dailyBars = rows
+      final rows = await (widget.apiService ?? ApiService()).getKline(
+        widget.stockCode,
+      );
+      if (!mounted) return;
+      final bars = rows
           .map(
             (row) => _Bar(
               time: DateTime.parse('${row['date']}'),
@@ -112,13 +119,20 @@ class _KlinePageState extends State<KlinePage> {
               amount: (row['amount'] as num?)?.toDouble() ?? 0,
             ),
           )
-          .toList();
+          .toList()
+        ..sort((a, b) => a.time.compareTo(b.time));
       setState(() {
+        _dailyBars = bars;
         _data = _entitiesFor(_period);
         _calculate();
+        _loading = false;
       });
     } catch (_) {
-      // Keep deterministic sample bars when local market data is unavailable.
+      if (!mounted) return;
+      setState(() {
+        _loadFailed = true;
+        _loading = false;
+      });
     }
   }
 
@@ -170,7 +184,7 @@ class _KlinePageState extends State<KlinePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('${widget.stockName ?? '股票'} ${widget.stockCode}'),
+      title: Text('${widget.stockName ?? '股票'} ${widget.stockCode} · 前复权'),
       actions: [
         PopupMenuButton<String>(
           tooltip: '指标菜单',
@@ -220,72 +234,71 @@ class _KlinePageState extends State<KlinePage> {
         ),
         IndicatorPanel(controller: _indicators),
         Expanded(
-          child: ColoredBox(
-            key: ValueKey('kline-chart-${_period.name}'),
-            color: Colors.white,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Keep the first candle body inside the left edge.
-                final defaultSpan =
-                    _priceChartStyle.pointWidth * _defaultVisibleCandles +
-                    _priceChartStyle.candleWidth / 2 +
-                    _rightChartPadding;
-                return KChartWidget(
-                  _data,
-                  _priceChartStyle,
-                  _chinaKChartColors,
-                  initialScaleX: constraints.maxWidth / defaultSpan,
-                  xFrontPadding: _rightChartPadding,
-                  minScaleX: 0.12,
-                  maxScaleX: 3.0,
-                  isTrendLine: false,
-                  showNowPrice: false,
-                  mainIndicators: _mainIndicators,
-                  secondaryIndicators: _secondaryIndicators,
-                  volHidden: !_indicators.volume,
-                  mBaseHeight: 330,
-                  mSecondaryHeight: 90,
-                  isTapShowInfoDialog: true,
-                  detailBuilder: (entity) => Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      '开 ${entity.open.toStringAsFixed(2)}  高 ${entity.high.toStringAsFixed(2)}  低 ${entity.low.toStringAsFixed(2)}  收 ${entity.close.toStringAsFixed(2)}',
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+          child: _data.isEmpty ? _buildEmptyChart() : _buildChart(),
         ),
       ],
     ),
   );
 
-  List<_Bar> _sampleDailyBars() {
-    final random = Random(widget.stockCode.hashCode);
-    var close = 18.0 + random.nextDouble() * 12;
-    var date = DateTime(2018, 1, 2);
-    return List.generate(2200, (index) {
-      while (date.weekday > DateTime.friday) {
-        date = date.add(const Duration(days: 1));
-      }
-      final open = close + (random.nextDouble() - .5) * 1.2;
-      close = max(3, open + (random.nextDouble() - .48) * 1.6);
-      final high = max(open, close) + random.nextDouble() * .8;
-      final low = min(open, close) - random.nextDouble() * .8;
-      final volume = 800000 + random.nextDouble() * 3000000;
-      final bar = _Bar(
-        time: date,
-        open: open,
-        high: high,
-        low: low,
-        close: close,
-        volume: volume,
-        amount: close * volume,
-      );
-      date = date.add(const Duration(days: 1));
-      return bar;
-    });
+  Widget _buildChart() => ColoredBox(
+    key: ValueKey('kline-chart-${_period.name}'),
+    color: Colors.white,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep the first candle body inside the left edge.
+        final defaultSpan =
+            _priceChartStyle.pointWidth * _defaultVisibleCandles +
+            _priceChartStyle.candleWidth / 2 +
+            _rightChartPadding;
+        return KChartWidget(
+          _data,
+          _priceChartStyle,
+          _chinaKChartColors,
+          initialScaleX: constraints.maxWidth / defaultSpan,
+          xFrontPadding: _rightChartPadding,
+          minScaleX: 0.12,
+          maxScaleX: 3.0,
+          isTrendLine: false,
+          showNowPrice: false,
+          mainIndicators: _mainIndicators,
+          secondaryIndicators: _secondaryIndicators,
+          volHidden: !_indicators.volume,
+          mBaseHeight: 330,
+          mSecondaryHeight: 90,
+          isTapShowInfoDialog: true,
+          detailBuilder: (entity) => Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              '开 ${entity.open.toStringAsFixed(2)}  高 ${entity.high.toStringAsFixed(2)}  低 ${entity.low.toStringAsFixed(2)}  收 ${entity.close.toStringAsFixed(2)}',
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _buildEmptyChart() {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_loadFailed ? '前复权行情加载失败' : '暂无前复权行情'),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _loading = true;
+                _loadFailed = false;
+              });
+              _loadAdjustedBars();
+            },
+            child: const Text('重试'),
+          ),
+        ],
+      ),
+    );
   }
 
   List<KLineEntity> _entitiesFor(KlinePeriod period) =>

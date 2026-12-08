@@ -134,7 +134,7 @@ class ApiService {
   }) async {
     final response = await _dio.get<List<dynamic>>(
       '/api/stock/$code/kline',
-      queryParameters: {'period': period},
+      queryParameters: {'period': period, 'source': 'tdx_qfq'},
     );
     return (response.data ?? const [])
         .whereType<Map>()

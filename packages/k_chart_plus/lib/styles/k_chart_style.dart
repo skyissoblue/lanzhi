@@ -100,7 +100,7 @@ class KChartColors {
 }
 
 class KChartStyle {
-  final double topPadding = 20.0;
+  final double topPadding;
 
   final double bottomPadding = 16.0;
 
@@ -140,6 +140,7 @@ class KChartStyle {
 
   const KChartStyle.withDimensions({
     this.dateTimeFormat,
+    this.topPadding = 20.0,
     this.pointWidth = 11.0,
     this.candleWidth = 8.5,
     this.candleLineWidth = 1.0,

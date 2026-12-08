@@ -46,6 +46,9 @@ void main() {
 
     expect(find.byKey(const ValueKey('kline-chart-daily')), findsOneWidget);
     final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
+    final movingAverage = chart.mainIndicators.whereType<MAIndicator>().single;
+    expect(movingAverage.calcParams, [5, 10, 20, 60, 120, 200]);
+    expect(movingAverage.indicatorStyle.maColors.toSet(), hasLength(6));
     expect(chart.minScaleX, 0.12);
     expect(chart.maxScaleX, 3.0);
     expect(chart.chartColors.upColor, const Color(0xFFF52D3A));

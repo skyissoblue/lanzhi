@@ -225,6 +225,8 @@ class _KlinePageState extends State<KlinePage> {
               _data,
               _priceChartStyle,
               _chinaKChartColors,
+              initialScaleX: 0.72,
+              xFrontPadding: 16,
               minScaleX: 0.12,
               maxScaleX: 3.0,
               isTrendLine: false,

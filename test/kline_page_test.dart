@@ -46,6 +46,8 @@ void main() {
 
     expect(find.byKey(const ValueKey('kline-chart-daily')), findsOneWidget);
     final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
+    expect(chartScale(tester), 0.72);
+    expect(chart.xFrontPadding, 16);
     final movingAverage = chart.mainIndicators.whereType<MAIndicator>().single;
     expect(movingAverage.calcParams, [5, 10, 20, 60, 120, 200]);
     expect(movingAverage.indicatorStyle.maColors.toSet(), hasLength(6));
@@ -94,6 +96,7 @@ void main() {
       find.byKey(const ValueKey('kline-chart-daily')),
     );
     final center = rect.center;
+    final initialScale = chartScale(tester);
 
     await pinch(
       tester,
@@ -103,7 +106,7 @@ void main() {
       secondEnd: center + const Offset(30, 0),
     );
     final afterHorizontalPinchIn = chartScale(tester);
-    expect(afterHorizontalPinchIn, lessThan(1.0));
+    expect(afterHorizontalPinchIn, lessThan(initialScale));
 
     await pinch(
       tester,

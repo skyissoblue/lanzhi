@@ -56,6 +56,7 @@ class KChartWidget extends StatefulWidget {
   final VerticalTextAlignment verticalTextAlignment;
   final bool isTrendLine;
   final double xFrontPadding;
+  final double initialScaleX;
   final double minScaleX;
   final double maxScaleX;
   final WidgetDetailBuilder detailBuilder;
@@ -67,6 +68,7 @@ class KChartWidget extends StatefulWidget {
     required this.detailBuilder,
     required this.isTrendLine,
     this.xFrontPadding = 100,
+    this.initialScaleX = 1.0,
     this.minScaleX = 0.5,
     this.maxScaleX = 2.2,
     this.mainIndicators = const [],
@@ -119,9 +121,13 @@ class _KChartWidgetState extends State<KChartWidget>
   double _pinchBaseGestureScale = 1.0;
   bool isScale = false, isDrag = false, isLongPress = false, isOnTap = false;
 
+  double get _initialScaleX =>
+      widget.initialScaleX.clamp(widget.minScaleX, widget.maxScaleX).toDouble();
+
   @override
   void initState() {
     super.initState();
+    mScaleX = _initialScaleX;
   }
 
   @override
@@ -141,7 +147,7 @@ class _KChartWidgetState extends State<KChartWidget>
   Widget build(BuildContext context) {
     if (widget.datas != null && widget.datas!.isEmpty) {
       mScrollX = mSelectX = 0.0;
-      mScaleX = 1.0;
+      mScaleX = _initialScaleX;
     }
     final BaseDimension baseDimension = BaseDimension(
       mBaseHeight: widget.mBaseHeight,

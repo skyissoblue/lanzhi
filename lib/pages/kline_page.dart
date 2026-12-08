@@ -239,6 +239,7 @@ class _KlinePageState extends State<KlinePage> {
                   minScaleX: 0.12,
                   maxScaleX: 3.0,
                   isTrendLine: false,
+                  showNowPrice: false,
                   mainIndicators: _mainIndicators,
                   secondaryIndicators: _secondaryIndicators,
                   volHidden: !_indicators.volume,

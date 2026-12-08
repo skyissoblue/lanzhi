@@ -55,6 +55,7 @@ void main() {
     expect(painter.mStopIndex - painter.mStartIndex + 1, 200);
     expect(painter.mStopIndex, chart.datas!.length - 1);
     expect(chart.xFrontPadding, 16);
+    expect(chart.showNowPrice, isFalse);
     final movingAverage = chart.mainIndicators.whereType<MAIndicator>().single;
     expect(movingAverage.calcParams, [5, 10, 20, 60, 120, 200]);
     expect(movingAverage.indicatorStyle.maColors.toSet(), hasLength(6));

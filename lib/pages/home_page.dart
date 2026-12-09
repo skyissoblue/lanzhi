@@ -10,6 +10,7 @@ import 'kline_page.dart';
 import 'profile_page.dart';
 import 'watchlist_page.dart';
 import 'trend_pool_page.dart';
+import 'etf_trend_page.dart';
 
 Future<String?> showComboNameDialog(
   BuildContext context,
@@ -170,6 +171,16 @@ class _HomePageState extends ConsumerState<HomePage> {
               context,
               MaterialPageRoute(builder: (_) => const TrendPoolPage()),
             ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EtfTrendPage()),
+            ),
+            child: const Text('选ETF'),
           ),
         ],
       ),

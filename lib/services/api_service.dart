@@ -79,6 +79,14 @@ class ApiService {
 
   final Dio _dio;
 
+  Future<Map<String, dynamic>> getEtfTrend([String? day]) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/etf-trend',
+      queryParameters: {'day': ?day},
+    );
+    return response.data ?? const {};
+  }
+
   Future<Map<String, dynamic>> getTrendPool([String? day]) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/trend-pool',

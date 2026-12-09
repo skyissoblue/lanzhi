@@ -139,10 +139,11 @@ class ApiService {
   Future<List<Map<String, dynamic>>> getKline(
     String code, {
     String period = 'daily',
+    String? through,
   }) async {
     final response = await _dio.get<List<dynamic>>(
       '/api/stock/$code/kline',
-      queryParameters: {'period': period, 'source': 'tdx_qfq'},
+      queryParameters: {'period': period, 'source': 'tdx_qfq', 'through': ?through},
     );
     return (response.data ?? const [])
         .whereType<Map>()

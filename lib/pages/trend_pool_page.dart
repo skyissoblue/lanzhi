@@ -15,13 +15,36 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
   final _api = ApiService();
   late Future<Map<String, dynamic>> _request = _api.getTrendPool();
   int _filter = 0;
+  String? _selectedDay;
 
   void _load([String? date]) {
-    setState(() => _request = _api.getTrendPool(date));
+    setState(() {
+      _selectedDay = date;
+      _request = _api.getTrendPool(date);
+    });
   }
 
   List<Map<String, dynamic>> _rows(Map<String, dynamic> data, String key) =>
       (data[key] as List? ?? const []).cast<Map<String, dynamic>>();
+
+  Future<void> _pickDate(
+    String day,
+    List<Map<String, dynamic>> history,
+  ) async {
+    final dates = history
+        .map((row) => DateTime.parse(row['trade_date'] as String))
+        .toSet();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime.parse(day),
+      firstDate: dates.last,
+      lastDate: dates.first,
+      selectableDayPredicate: dates.contains,
+    );
+    if (mounted && selected != null) {
+      _load(selected.toIso8601String().split('T').first);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -44,7 +67,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
         if (snapshot.hasError) {
           return Center(
             child: OutlinedButton(
-              onPressed: () => _load(),
+              onPressed: () => _load(_selectedDay),
               child: const Text('股票池加载失败，重试'),
             ),
           );
@@ -79,19 +102,15 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  DropdownButton<String>(
-                    isExpanded: true,
-                    value: date,
-                    items: history.map((row) {
-                      final day = row['trade_date'] as String;
-                      return DropdownMenuItem(
-                        value: day,
-                        child: Text('$day · ${row['matched_count']} 只'),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) _load(value);
-                    },
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: Text(_selectedDay == null ? '最新 $date' : date),
+                    onTap: () => _pickDate(date, history),
+                    trailing: TextButton(
+                      onPressed: () => _load(),
+                      child: const Text('全部'),
+                    ),
                   ),
                   Text('参评 $eligible 只 · 入选率 ${rate.toStringAsFixed(2)}%'),
                   Text(data['previous'] == null
@@ -102,7 +121,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
                     spacing: 8,
                     children: [
                       for (final (index, label) in [
-                        '全部 ${current.length}',
+                        '当日入选 ${current.length}',
                         '新进 ${added.length}',
                         '退出 ${exited.length}',
                       ].indexed)
@@ -134,6 +153,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
                               builder: (_) => _SectorStocksPage(
                                 sector: sector.key,
                                 date: date,
+                                through: _selectedDay,
                                 rows: sector.value,
                               ),
                             ),
@@ -154,11 +174,13 @@ class _SectorStocksPage extends StatelessWidget {
     required this.sector,
     required this.date,
     required this.rows,
+    this.through,
   });
 
   final String sector;
   final String date;
   final List<Map<String, dynamic>> rows;
+  final String? through;
 
   String _number(Object? value) =>
       value is num ? value.toStringAsFixed(2) : '—';
@@ -175,12 +197,9 @@ class _SectorStocksPage extends StatelessWidget {
         return ListTile(
           title: Text('$name  $symbol'),
           subtitle: Text(
-            'RPS60 ${_number(row['rps60'])} · '
-            '120 ${_number(row['rps120'])} · '
-            '200 ${_number(row['rps200'])}\n'
-            '收盘 ${_number(row['close_price'])} · '
+            'RPS20 ${_number(row['rps20'])} · RPS60 ${_number(row['rps60'])}\n'
             '5周 ${_number(row['ma5w'])} · '
-            '10周 ${_number(row['ma10w'])}'
+            '10周 ${_number(row['ma10w'])} · 20周 ${_number(row['ma20w'])}'
             '${row['trade_date'] != date ? ' · ${row['trade_date']}' : ''}',
           ),
           isThreeLine: true,
@@ -191,6 +210,7 @@ class _SectorStocksPage extends StatelessWidget {
               builder: (_) => KlinePage(
                 stockCode: symbol.split('.').first,
                 stockName: name,
+                through: through,
               ),
             ),
           ),

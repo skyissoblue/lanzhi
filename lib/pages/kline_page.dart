@@ -76,11 +76,13 @@ class KlinePage extends StatefulWidget {
     required this.stockCode,
     this.stockName,
     this.apiService,
+    this.through,
   });
 
   final String stockCode;
   final String? stockName;
   final ApiService? apiService;
+  final String? through;
 
   @override
   State<KlinePage> createState() => _KlinePageState();
@@ -105,8 +107,10 @@ class _KlinePageState extends State<KlinePage> {
     try {
       final rows = await (widget.apiService ?? ApiService()).getKline(
         widget.stockCode,
+        through: widget.through,
       );
       if (!mounted) return;
+      final through = widget.through;
       final bars = rows
           .map(
             (row) => _Bar(
@@ -118,6 +122,12 @@ class _KlinePageState extends State<KlinePage> {
               volume: (row['volume'] as num?)?.toDouble() ?? 0,
               amount: (row['amount'] as num?)?.toDouble() ?? 0,
             ),
+          )
+          .where(
+            (bar) =>
+                through == null ||
+                bar.time.toIso8601String().split('T').first.compareTo(through) <=
+                    0,
           )
           .toList()
         ..sort((a, b) => a.time.compareTo(b.time));

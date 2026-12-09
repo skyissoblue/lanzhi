@@ -20,7 +20,7 @@ void main() {
     };
   });
 
-  ApiService apiFor(List<Map<String, Object>> response) {
+  ApiService apiFor(List<Map<String, Object>> response, {String? through}) {
     final dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -29,6 +29,7 @@ void main() {
           expect(options.queryParameters, {
             'period': 'daily',
             'source': 'tdx_qfq',
+            if (through != null) 'through': through,
           });
           handler.resolve(Response(requestOptions: options, data: response));
         },
@@ -170,6 +171,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('暂无前复权行情'), findsOneWidget);
     expect(find.byType(KChartWidget), findsNothing);
+  });
+
+  testWidgets('历史日期后的日线不进入图表', (tester) async {
+    const through = '2024-06-15';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KlinePage(
+          stockCode: '000001',
+          apiService: apiFor(bars, through: through),
+          through: through,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chart = tester.widget<KChartWidget>(find.byType(KChartWidget));
+    final last = DateTime.fromMillisecondsSinceEpoch(
+      chart.datas!.last.time!,
+      isUtc: true,
+    );
+    expect(last.toIso8601String().split('T').first, through);
   });
 
   testWidgets('指标开关可同时启用 MACD KDJ RSI', (tester) async {

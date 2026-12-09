@@ -40,10 +40,12 @@ class _EtfTrendPageState extends State<EtfTrendPage> {
     appBar: AppBar(
       title: const Text('ETF 趋势筛选'),
       actions: [
-        IconButton(
-          tooltip: '刷新最新交易日',
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+          ),
           onPressed: () => _load(null),
-          icon: const Icon(Icons.refresh),
+          child: const Text('全部'),
         ),
       ],
     ),
@@ -70,7 +72,7 @@ class _EtfTrendPageState extends State<EtfTrendPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(day),
+              title: Text(_day == null ? '全部 · 最新 $day' : day),
               subtitle: Text('参评 ${data['eligible_count']} 只 · 入选 ${members.length} 只'),
               trailing: const Icon(Icons.expand_more),
               onTap: () => _pickDate(day, dates),
@@ -87,12 +89,11 @@ class _EtfTrendPageState extends State<EtfTrendPage> {
                         return ListTile(
                           title: Text('$name  $symbol'),
                           subtitle: Text(
-                            'RPS60 ${_format(row['rps60'], 2)} · '
-                            '120 ${_format(row['rps120'], 2)} · '
-                            '200 ${_format(row['rps200'], 2)}\n'
-                            '收盘 ${_format(row['close_price'], 4)} · '
+                            'RPS20 ${_format(row['rps20'], 2)} · '
+                            'RPS60 ${_format(row['rps60'], 2)}\n'
                             '5周 ${_format(row['ma5w'], 4)} · '
-                            '10周 ${_format(row['ma10w'], 4)}',
+                            '10周 ${_format(row['ma10w'], 4)} · '
+                            '20周 ${_format(row['ma20w'], 4)}',
                           ),
                           isThreeLine: true,
                           trailing: const Icon(Icons.chevron_right),
@@ -102,6 +103,7 @@ class _EtfTrendPageState extends State<EtfTrendPage> {
                               builder: (_) => KlinePage(
                                 stockCode: symbol.split('.').first,
                                 stockName: name,
+                                through: _day,
                               ),
                             ),
                           ),

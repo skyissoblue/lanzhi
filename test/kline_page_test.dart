@@ -29,7 +29,7 @@ void main() {
           expect(options.queryParameters, {
             'period': 'daily',
             'source': 'tdx_qfq',
-            if (through != null) 'through': through,
+            'through': ?through,
           });
           handler.resolve(Response(requestOptions: options, data: response));
         },

@@ -11,10 +11,11 @@ class ConceptRpsPage extends StatefulWidget {
 
 class _ConceptRpsPageState extends State<ConceptRpsPage> {
   static const _scores = ['rps5', 'rps10', 'rps20', 'rps50'];
+  static const _sortKeys = ['change', 'amount', ..._scores];
   final _api = ApiService();
   String? _day;
   late var _request = _api.getConceptRps();
-  int _sort = 0;
+  int _sort = 2;
   int _shown = 50;
   bool _ascending = false;
 
@@ -39,7 +40,7 @@ class _ConceptRpsPageState extends State<ConceptRpsPage> {
   }
 
   int _compare(Map<String, dynamic> a, Map<String, dynamic> b) {
-    final key = _scores[_sort];
+    final key = _sortKeys[_sort];
     final left = a[key] as num?;
     final right = b[key] as num?;
     if (left == null && right != null) return 1;
@@ -56,6 +57,17 @@ class _ConceptRpsPageState extends State<ConceptRpsPage> {
 
   String _amount(Object? value) =>
       value is num ? _number(value / 100000000, suffix: ' 亿') : '—';
+
+  DataColumn _sortableColumn(String label) => DataColumn(
+    label: Text(label),
+    numeric: true,
+    onSort: (column, ascending) => setState(() {
+      final index = column - 1;
+      _ascending = _sort == index ? ascending : false;
+      _sort = index;
+      _shown = 50;
+    }),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -103,22 +115,14 @@ class _ConceptRpsPageState extends State<ConceptRpsPage> {
                   child: DataTable(
                     columnSpacing: 18,
                     horizontalMargin: 12,
-                    sortColumnIndex: _sort + 3,
+                    sortColumnIndex: _sort + 1,
                     sortAscending: _ascending,
                     columns: [
                       const DataColumn(label: Text('概念板块')),
-                      const DataColumn(label: Text('涨跌幅'), numeric: true),
-                      const DataColumn(label: Text('成交额'), numeric: true),
-                      for (final (index, key) in _scores.indexed)
-                        DataColumn(
-                          label: Text(key.toUpperCase()),
-                          numeric: true,
-                          onSort: (_, ascending) => setState(() {
-                            _ascending = _sort == index ? ascending : false;
-                            _sort = index;
-                            _shown = 50;
-                          }),
-                        ),
+                      _sortableColumn('涨跌幅'),
+                      _sortableColumn('成交额'),
+                      for (final key in _scores)
+                        _sortableColumn(key.toUpperCase()),
                     ],
                     rows: [
                       for (final row in rows.take(_shown))

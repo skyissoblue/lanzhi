@@ -81,6 +81,7 @@ class _EtfTrendPageState extends State<EtfTrendPage> {
               child: members.isEmpty
                   ? const Center(child: Text('当日没有符合条件的 ETF'))
                   : ListView.builder(
+                      key: ValueKey(day),
                       itemCount: members.length,
                       itemBuilder: (context, index) {
                         final row = members[index];

@@ -80,19 +80,24 @@ class ApiService {
   final Dio _dio;
 
   Future<Map<String, dynamic>> getEtfTrend([String? day]) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/etf-trend',
-      queryParameters: {'day': ?day},
-    );
-    return response.data ?? const {};
+    return _datedTrend('/api/etf-trend', day);
   }
 
   Future<Map<String, dynamic>> getTrendPool([String? day]) async {
+    return _datedTrend('/api/trend-pool', day);
+  }
+
+  Future<Map<String, dynamic>> _datedTrend(String path, String? day) async {
     final response = await _dio.get<Map<String, dynamic>>(
-      '/api/trend-pool',
+      path,
       queryParameters: {'day': ?day},
+      options: Options(headers: {'Cache-Control': 'no-cache'}),
     );
-    return response.data ?? const {};
+    final data = response.data ?? const <String, dynamic>{};
+    if (day != null && data['date'] != day) {
+      throw StateError('Unexpected trend snapshot date');
+    }
+    return data;
   }
   int lastSessionTotal = 0;
 

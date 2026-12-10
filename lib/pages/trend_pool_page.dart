@@ -5,14 +5,16 @@ import 'kline_page.dart';
 import 'trend_pool_sectors.dart';
 
 class TrendPoolPage extends StatefulWidget {
-  const TrendPoolPage({super.key});
+  const TrendPoolPage({super.key, this.apiService});
+
+  final ApiService? apiService;
 
   @override
   State<TrendPoolPage> createState() => _TrendPoolPageState();
 }
 
 class _TrendPoolPageState extends State<TrendPoolPage> {
-  final _api = ApiService();
+  late final _api = widget.apiService ?? ApiService();
   late Future<Map<String, dynamic>> _request = _api.getTrendPool();
   int _filter = 0;
   String? _selectedDay;
@@ -20,6 +22,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
   void _load([String? date]) {
     setState(() {
       _selectedDay = date;
+      _filter = 0;
       _request = _api.getTrendPool(date);
     });
   }
@@ -141,6 +144,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
               child: rows.isEmpty
                   ? const Center(child: Text('暂无标的'))
                   : ListView.builder(
+                        key: ValueKey('$date-$_filter'),
                       itemCount: sectors.length,
                       itemBuilder: (context, index) {
                         final sector = sectors[index];

@@ -44,7 +44,7 @@ void main() {
     expect(find.text('最新测试行业'), findsOneWidget);
     await tester.tap(find.text('最新 $latest'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('7', matchRichText: true));
+    await tester.tap(find.text('7'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('历史测试行业'), findsOneWidget);

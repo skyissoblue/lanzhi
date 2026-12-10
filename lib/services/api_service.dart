@@ -79,6 +79,10 @@ class ApiService {
 
   final Dio _dio;
 
+  Future<Map<String, dynamic>> getConceptRps([String? day]) {
+    return _datedTrend('/api/concept-rps', day);
+  }
+
   Future<Map<String, dynamic>> getEtfTrend([String? day]) async {
     return _datedTrend('/api/etf-trend', day);
   }

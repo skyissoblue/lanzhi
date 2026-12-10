@@ -11,6 +11,7 @@ import 'profile_page.dart';
 import 'watchlist_page.dart';
 import 'trend_pool_page.dart';
 import 'etf_trend_page.dart';
+import 'concept_rps_page.dart';
 
 Future<String?> showComboNameDialog(
   BuildContext context,
@@ -164,6 +165,14 @@ class _HomePageState extends ConsumerState<HomePage> {
       appBar: AppBar(
         title: Text(['澜知选股', '我的自选', '我的'][_tabIndex]),
         actions: [
+          IconButton(
+            tooltip: '概念 RPS',
+            icon: const Icon(Icons.leaderboard_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ConceptRpsPage()),
+            ),
+          ),
           IconButton(
             tooltip: '趋势股票池',
             icon: const Icon(Icons.insights_outlined),

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 
 class ConceptRpsPage extends StatefulWidget {
-  const ConceptRpsPage({super.key});
+  const ConceptRpsPage({super.key, this.apiService});
+
+  final ApiService? apiService;
 
   @override
   State<ConceptRpsPage> createState() => _ConceptRpsPageState();
@@ -12,7 +14,7 @@ class ConceptRpsPage extends StatefulWidget {
 class _ConceptRpsPageState extends State<ConceptRpsPage> {
   static const _scores = ['rps5', 'rps10', 'rps20', 'rps50'];
   static const _sortKeys = ['change', 'amount', ..._scores];
-  final _api = ApiService();
+  late final _api = widget.apiService ?? ApiService();
   String? _day;
   late var _request = _api.getConceptRps();
   int _sort = 2;
@@ -62,11 +64,99 @@ class _ConceptRpsPageState extends State<ConceptRpsPage> {
     label: Text(label),
     numeric: true,
     onSort: (column, ascending) => setState(() {
-      final index = column - 1;
+      final index = column;
       _ascending = _sort == index ? ascending : false;
       _sort = index;
       _shown = 50;
     }),
+  );
+
+  Widget _table(BuildContext context, List<Map<String, dynamic>> rows) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            right: BorderSide(color: Theme.of(context).dividerColor),
+          ),
+        ),
+        child: DataTable(
+          headingRowHeight: 48,
+          dataRowMinHeight: 48,
+          dataRowMaxHeight: 48,
+          horizontalMargin: 8,
+          columns: const [DataColumn(label: Text('概念板块'))],
+          rows: [
+            for (final row in rows)
+              DataRow(
+                key: ValueKey(row['code']),
+                cells: [
+                  DataCell(SizedBox(
+                    width: 96,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row['name'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          row['code'] as String,
+                          style: Theme.of(context).textTheme.bodySmall,
+                          maxLines: 1,
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: SingleChildScrollView(
+          key: const ValueKey('concept-rps-numeric-scroll'),
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingRowHeight: 48,
+            dataRowMinHeight: 48,
+            dataRowMaxHeight: 48,
+            columnSpacing: 18,
+            horizontalMargin: 12,
+            sortColumnIndex: _sort,
+            sortAscending: _ascending,
+            columns: [
+              _sortableColumn('涨跌幅'),
+              _sortableColumn('成交额'),
+              for (final key in _scores) _sortableColumn(key.toUpperCase()),
+            ],
+            rows: [
+              for (final row in rows)
+                DataRow(
+                  key: ValueKey(row['code']),
+                  cells: [
+                    DataCell(Text(
+                      _number(row['change'], suffix: '%'),
+                      style: TextStyle(
+                        color: switch (row['change']) {
+                          final num value when value > 0 => Colors.red.shade700,
+                          final num value when value < 0 => Colors.green.shade800,
+                          _ => null,
+                        },
+                      ),
+                    )),
+                    DataCell(Text(_amount(row['amount']))),
+                    for (final key in _scores) DataCell(Text(_number(row[key]))),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
   );
 
   @override
@@ -110,51 +200,7 @@ class _ConceptRpsPageState extends State<ConceptRpsPage> {
                 key: ValueKey(day),
                 child: Column(
                   children: [
-                  SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(
-                    columnSpacing: 18,
-                    horizontalMargin: 12,
-                    sortColumnIndex: _sort + 1,
-                    sortAscending: _ascending,
-                    columns: [
-                      const DataColumn(label: Text('概念板块')),
-                      _sortableColumn('涨跌幅'),
-                      _sortableColumn('成交额'),
-                      for (final key in _scores)
-                        _sortableColumn(key.toUpperCase()),
-                    ],
-                    rows: [
-                      for (final row in rows.take(_shown))
-                        DataRow(
-                          key: ValueKey(row['code']),
-                          cells: [
-                            DataCell(Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(row['name'] as String),
-                                Text(row['code'] as String, style: Theme.of(context).textTheme.bodySmall),
-                              ],
-                            )),
-                            DataCell(Text(
-                              _number(row['change'], suffix: '%'),
-                              style: TextStyle(
-                                color: switch (row['change']) {
-                                  final num value when value > 0 => Colors.red.shade700,
-                                  final num value when value < 0 => Colors.green.shade800,
-                                  _ => null,
-                                },
-                              ),
-                            )),
-                            DataCell(Text(_amount(row['amount']))),
-                            for (final key in _scores)
-                              DataCell(Text(_number(row[key]))),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
+                    _table(context, rows.take(_shown).toList()),
                   if (_shown < rows.length)
                     TextButton(
                       onPressed: () => setState(() => _shown += 50),

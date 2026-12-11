@@ -139,7 +139,7 @@ class _TrendPoolPageState extends State<TrendPoolPage> {
               ),
             ),
             if (_filter == 2 && exited.isNotEmpty)
-              const Text('退出列表显示上一交易日入选时的指标'),
+              const Text('退出列表按所选交易日显示指标，缺失项以 — 标记'),
             Expanded(
               child: rows.isEmpty
                   ? const Center(child: Text('暂无标的'))
@@ -204,6 +204,7 @@ class _SectorStocksPage extends StatelessWidget {
             'RPS20 ${_number(row['rps20'])} · RPS60 ${_number(row['rps60'])}\n'
             '5周 ${_number(row['ma5w'])} · '
             '10周 ${_number(row['ma10w'])} · 20周 ${_number(row['ma20w'])}'
+            '${row.containsKey('ma60w') ? '\n60周 ${_number(row['ma60w'])} · 120周 ${_number(row['ma120w'])} · 200周 ${_number(row['ma200w'])}' : ''}'
             '${row['trade_date'] != date ? ' · ${row['trade_date']}' : ''}',
           ),
           isThreeLine: true,

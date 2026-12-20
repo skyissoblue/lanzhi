@@ -77,12 +77,14 @@ class KlinePage extends StatefulWidget {
     this.stockName,
     this.apiService,
     this.through,
+    this.futuresPeriod,
   });
 
   final String stockCode;
   final String? stockName;
   final ApiService? apiService;
   final String? through;
+  final String? futuresPeriod;
 
   @override
   State<KlinePage> createState() => _KlinePageState();
@@ -95,6 +97,11 @@ class _KlinePageState extends State<KlinePage> {
   bool _loading = true;
   bool _loadFailed = false;
   KlinePeriod _period = KlinePeriod.daily;
+  late String? _futuresPeriod = widget.futuresPeriod;
+  int _request = 0;
+  static const _futuresPeriods = {
+    '30m': '30分钟', '60m': '60分钟', '120m': '120分钟', '1d': '日K', '1w': '周K',
+  };
 
   @override
   void initState() {
@@ -104,12 +111,14 @@ class _KlinePageState extends State<KlinePage> {
   }
 
   Future<void> _loadAdjustedBars() async {
+    final request = ++_request;
+    final api = widget.apiService ?? ApiService();
+    final futuresPeriod = _futuresPeriod;
     try {
-      final rows = await (widget.apiService ?? ApiService()).getKline(
-        widget.stockCode,
-        through: widget.through,
-      );
-      if (!mounted) return;
+      final rows = await (futuresPeriod == null
+          ? api.getKline(widget.stockCode, through: widget.through)
+          : api.getFuturesKline(widget.stockCode, futuresPeriod));
+      if (!mounted || request != _request) return;
       final through = widget.through;
       final bars = rows
           .map(
@@ -138,12 +147,23 @@ class _KlinePageState extends State<KlinePage> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _loadFailed = true;
         _loading = false;
       });
     }
+  }
+
+  void _setFuturesPeriod(String period) {
+    if (period == _futuresPeriod && !_loadFailed) return;
+    setState(() {
+      _futuresPeriod = period;
+      _data = [];
+      _loading = true;
+      _loadFailed = false;
+    });
+    _loadAdjustedBars();
   }
 
   @override
@@ -194,7 +214,7 @@ class _KlinePageState extends State<KlinePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('${widget.stockName ?? '股票'} ${widget.stockCode} · 前复权'),
+      title: Text('${widget.stockName ?? '股票'} ${widget.stockCode}${_futuresPeriod == null ? ' · 前复权' : ''}'),
       actions: [
         PopupMenuButton<String>(
           tooltip: '指标菜单',
@@ -225,11 +245,23 @@ class _KlinePageState extends State<KlinePage> {
           color: Colors.white,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
               children: [
                 const Text('周期'),
                 const SizedBox(width: 12),
-                for (final period in KlinePeriod.values) ...[
+                if (_futuresPeriod != null)
+                  for (final period in _futuresPeriods.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(period.value),
+                        selected: _futuresPeriod == period.key,
+                        onSelected: (_) => _setFuturesPeriod(period.key),
+                      ),
+                    )
+                else for (final period in KlinePeriod.values) ...[
                   ChoiceChip(
                     key: ValueKey('period-${period.name}'),
                     label: Text('${period.label}K'),
@@ -239,6 +271,7 @@ class _KlinePageState extends State<KlinePage> {
                   const SizedBox(width: 8),
                 ],
               ],
+            ),
             ),
           ),
         ),
@@ -251,7 +284,7 @@ class _KlinePageState extends State<KlinePage> {
   );
 
   Widget _buildChart() => ColoredBox(
-    key: ValueKey('kline-chart-${_period.name}'),
+    key: ValueKey('kline-chart-${_futuresPeriod ?? _period.name}'),
     color: Colors.white,
     child: LayoutBuilder(
       builder: (context, constraints) {
@@ -295,7 +328,9 @@ class _KlinePageState extends State<KlinePage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(_loadFailed ? '前复权行情加载失败' : '暂无前复权行情'),
+          Text(_futuresPeriod != null
+              ? (_loadFailed ? '期货 K 线加载失败' : '暂无期货 K 线')
+              : (_loadFailed ? '前复权行情加载失败' : '暂无前复权行情')),
           TextButton(
             onPressed: () {
               setState(() {

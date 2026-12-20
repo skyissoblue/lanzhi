@@ -157,6 +157,17 @@ class ApiService {
   Future<void> removeWatchlist(String code) =>
       _dio.delete<void>('/api/watchlist/$code');
 
+  Future<List<Map<String, dynamic>>> getFuturesKline(String symbol, String period) async {
+    final response = await _dio.get<List<dynamic>>(
+      '/api/futures/${Uri.encodeComponent(symbol)}/kline',
+      queryParameters: {'period': period},
+    );
+    return (response.data ?? const [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
   Future<List<Map<String, dynamic>>> getKline(
     String code, {
     String period = 'daily',

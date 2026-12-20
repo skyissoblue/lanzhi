@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import 'kline_page.dart';
 
 class FuturesReversalPage extends StatefulWidget {
   const FuturesReversalPage({super.key});
@@ -87,6 +88,14 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
             "价格 ${number('previous_price')} → ${number('price')} · DIF ${number('previous_dif')} → ${number('dif')}",
           ),
           isThreeLine: true,
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => KlinePage(
+              stockCode: row['symbol'] as String,
+              stockName: row['name'] as String,
+              futuresPeriod: _period,
+            ),
+          )),
         );
       },
     );

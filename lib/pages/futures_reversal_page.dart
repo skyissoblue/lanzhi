@@ -66,7 +66,7 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
                   children: [
                     Text("${data['updated_at'].toString().replaceFirst('T', ' ')} · ${data['eligible']} 个品种"),
                     Expanded(child: TabBarView(children: [
-                      _rows(data['dif_bottom'] as List<dynamic>? ?? const []),
+                      _rows(data['dif_bottom'] as List<dynamic>? ?? const [], goldenReference: true),
                       _rows(data['dif_top'] as List<dynamic>? ?? const []),
                       _rows(data['bottom'] as List<dynamic>),
                       _rows(data['top'] as List<dynamic>),
@@ -81,7 +81,7 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
     ),
   );
 
-  Widget _rows(List<dynamic> rows) {
+  Widget _rows(List<dynamic> rows, {bool goldenReference = false}) {
     if (rows.isEmpty) return const Center(child: Text('暂无符合条件的信号'));
     return ListView.builder(
       itemCount: rows.length,
@@ -91,6 +91,7 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
         return ListTile(
           title: Text("${row['name']} · ${row['symbol']}"),
           subtitle: Text(
+            "${goldenReference ? "上次金叉 ${row['previous_cross'].toString().replaceFirst('T', ' ')}\n" : ''}"
             "${row['cross'].toString().replaceFirst('T', ' ')}\n"
             "价格 ${number('previous_price')} → ${number('price')} · DIF ${number('previous_dif')} → ${number('dif')}",
           ),

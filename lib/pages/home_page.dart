@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'futures_trend_page.dart';
 
 import '../models/selection_combo.dart';
 import '../models/session_state.dart';
@@ -165,6 +166,14 @@ class _HomePageState extends ConsumerState<HomePage> {
       appBar: AppBar(
         title: Text(['澜知选股', '我的自选', '我的'][_tabIndex]),
         actions: [
+          IconButton(
+            tooltip: '期货趋势',
+            icon: const Icon(Icons.candlestick_chart),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FuturesTrendPage()),
+            ),
+          ),
           IconButton(
             tooltip: '概念 RPS',
             icon: const Icon(Icons.leaderboard_outlined),

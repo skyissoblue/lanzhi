@@ -87,6 +87,10 @@ class ApiService {
     return _datedTrend('/api/etf-trend', day);
   }
 
+  Future<Map<String, dynamic>> getFuturesTrend() {
+    return _datedTrend('/api/futures-trend', null);
+  }
+
   Future<Map<String, dynamic>> getTrendPool([String? day]) async {
     return _datedTrend('/api/trend-pool', day);
   }

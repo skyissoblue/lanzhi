@@ -155,7 +155,7 @@ class ApiService {
   }
 
   Future<void> removeWatchlist(String code) =>
-      _dio.delete<void>('/api/watchlist/$code');
+      _dio.delete<void>('/api/watchlist/${Uri.encodeComponent(code)}');
 
   Future<List<Map<String, dynamic>>> getFuturesKline(String symbol, String period) async {
     final response = await _dio.get<List<dynamic>>(
@@ -193,13 +193,13 @@ class ApiService {
     return response.data?['text']?.toString().trim() ?? '';
   }
 
-  Future<void> addWatchlist(String code, String name, String comboId) =>
+  Future<void> addWatchlist(String code, String name, [String? comboId]) =>
       _dio.post<void>(
         '/api/watchlist',
         data: {
           'stock_code': code,
           'stock_name': name,
-          'source_combo_id': int.parse(comboId),
+          if (comboId != null) 'source_combo_id': int.parse(comboId),
         },
       );
 

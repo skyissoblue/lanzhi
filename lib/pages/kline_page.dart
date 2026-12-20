@@ -99,6 +99,9 @@ class _KlinePageState extends State<KlinePage> {
   KlinePeriod _period = KlinePeriod.daily;
   late String? _futuresPeriod = widget.futuresPeriod;
   int _request = 0;
+  bool? _favorite;
+  late final Future<void> _initialFavorite;
+  bool _savingFavorite = false;
   static const _futuresPeriods = {
     '30m': '30分钟', '60m': '60分钟', '120m': '120分钟', '1d': '日K', '1w': '周K',
   };
@@ -108,6 +111,52 @@ class _KlinePageState extends State<KlinePage> {
     super.initState();
     _indicators = IndicatorController()..addListener(_refreshIndicators);
     _loadAdjustedBars();
+    _initialFavorite = _loadFavorite();
+  }
+
+  Future<void> _loadFavorite() async {
+    try {
+      final groups = await (widget.apiService ?? ApiService()).groupedWatchlist();
+      if (!mounted) return;
+      setState(() {
+        _favorite = groups.any((group) =>
+            (group['stocks'] as List? ?? const [])
+                .whereType<Map>()
+                .any((row) => row['code'] == widget.stockCode));
+      });
+    } catch (_) {
+      // A tap can retry loading the collection state.
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    setState(() => _savingFavorite = true);
+    try {
+      await _initialFavorite;
+      if (!mounted) return;
+      if (_favorite == null) await _loadFavorite();
+      if (!mounted) return;
+      final favorite = _favorite;
+      if (favorite == null) throw StateError('Watchlist unavailable');
+      final api = widget.apiService ?? ApiService();
+      if (favorite) {
+        await api.removeWatchlist(widget.stockCode);
+      } else {
+        await api.addWatchlist(widget.stockCode, widget.stockName ?? widget.stockCode);
+      }
+      if (!mounted) return;
+      setState(() => _favorite = !favorite);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(favorite ? '已移出自选' : '已加入自选')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('自选更新失败，请重试')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
+    }
   }
 
   Future<void> _loadAdjustedBars() async {
@@ -216,6 +265,11 @@ class _KlinePageState extends State<KlinePage> {
     appBar: AppBar(
       title: Text('${widget.stockName ?? '股票'} ${widget.stockCode}${_futuresPeriod == null ? ' · 前复权' : ''}'),
       actions: [
+        IconButton(
+          tooltip: _favorite == true ? '移出自选' : '加入自选',
+          icon: Icon(_favorite == true ? Icons.star : Icons.star_border),
+          onPressed: _savingFavorite ? null : _toggleFavorite,
+        ),
         PopupMenuButton<String>(
           tooltip: '指标菜单',
           onSelected: (value) {

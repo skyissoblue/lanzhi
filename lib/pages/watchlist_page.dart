@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'kline_page.dart';
+
+enum _Asset {
+  stock('股票'),
+  etf('ETF'),
+  futures('期货');
+
+  const _Asset(this.label);
+  final String label;
+}
 
 class WatchlistPage extends StatefulWidget {
   const WatchlistPage({super.key});
@@ -16,21 +26,45 @@ class _WatchlistPageState extends State<WatchlistPage> {
     future = api.groupedWatchlist();
   }
 
-  void reload() => setState(() => future = api.groupedWatchlist());
-  bool _isEtf(String code) =>
-      code.startsWith('51') || code.startsWith('56') || code.startsWith('15');
+  Future<void> reload() async {
+    if (!mounted) return;
+    setState(() => future = api.groupedWatchlist());
+    try {
+      await future;
+    } catch (_) {
+      // The FutureBuilder shows the error and lets the user retry.
+    }
+  }
+
+  _Asset _asset(String code) {
+    if (RegExp(r'\.(DCE|CZC|SHF|CFF|GFE|INE)$', caseSensitive: false).hasMatch(code)) {
+      return _Asset.futures;
+    }
+    return code.startsWith('5') || code.startsWith('15') ? _Asset.etf : _Asset.stock;
+  }
+
+  Future<void> _remove(String code) async {
+    try {
+      await api.removeWatchlist(code);
+      await reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('移出自选失败，请重试')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: _Asset.values.length,
     child: Column(
       children: [
-        const Material(
+        Material(
           color: Colors.white,
           child: TabBar(
             tabs: [
-              Tab(text: '股票'),
-              Tab(text: 'ETF'),
+              for (final asset in _Asset.values) Tab(text: asset.label),
             ],
           ),
         ),
@@ -42,11 +76,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: Text('加载失败：${snapshot.error}'));
+                return Center(child: TextButton(onPressed: reload, child: const Text('自选加载失败，点击重试')));
               }
               final groups = snapshot.data ?? [];
               return TabBarView(
-                children: [_groups(groups, false), _groups(groups, true)],
+                children: [for (final asset in _Asset.values) _groups(groups, asset)],
               );
             },
           ),
@@ -55,23 +89,24 @@ class _WatchlistPageState extends State<WatchlistPage> {
     ),
   );
 
-  Widget _groups(List<Map<String, dynamic>> groups, bool etf) {
+  Widget _groups(List<Map<String, dynamic>> groups, _Asset asset) {
     final filtered = <Map<String, dynamic>>[];
     for (final group in groups) {
       final stocks = (group['stocks'] as List? ?? const [])
           .whereType<Map>()
-          .where((stock) => _isEtf('${stock['code']}') == etf)
+          .where((stock) => _asset('${stock['code']}') == asset)
           .toList();
       if (stocks.isNotEmpty) {
         filtered.add({...group, 'stocks': stocks});
       }
     }
     if (filtered.isEmpty) {
-      return Center(child: Text(etf ? '还没有 ETF 自选' : '还没有股票自选，去首页选股并加入吧'));
+      return Center(child: Text('还没有${asset.label}自选'));
     }
     return RefreshIndicator(
-      onRefresh: () async => reload(),
+      onRefresh: reload,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
           for (final group in filtered)
             ExpansionTile(
@@ -82,7 +117,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
               children: [
                 for (final stock in group['stocks'] as List)
                   Dismissible(
-                    key: ValueKey('${stock['code']}-$etf'),
+                    key: ValueKey('${stock['code']}-$asset'),
                     direction: DismissDirection.endToStart,
                     background: Container(
                       color: Colors.red,
@@ -90,19 +125,26 @@ class _WatchlistPageState extends State<WatchlistPage> {
                       padding: const EdgeInsets.only(right: 20),
                       child: const Icon(Icons.delete, color: Colors.white),
                     ),
-                    onDismissed: (_) async {
-                      await api.removeWatchlist('${stock['code']}');
-                      reload();
+                    confirmDismiss: (_) async {
+                      await _remove('${stock['code']}');
+                      return false;
                     },
                     child: ListTile(
                       title: Text('${stock['name'] ?? ''}'),
                       subtitle: Text('${stock['code']}'),
+                      onTap: () {
+                        final code = '${stock['code']}';
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => KlinePage(
+                            stockCode: asset == _Asset.futures ? code : code.split('.').first,
+                            stockName: stock['name'] as String?,
+                            futuresPeriod: asset == _Asset.futures ? '1d' : null,
+                          ),
+                        )).then((_) => reload());
+                      },
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () async {
-                          await api.removeWatchlist('${stock['code']}');
-                          reload();
-                        },
+                        onPressed: () => _remove('${stock['code']}'),
                       ),
                     ),
                   ),

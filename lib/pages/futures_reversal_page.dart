@@ -66,8 +66,8 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
                   children: [
                     Text("${data['updated_at'].toString().replaceFirst('T', ' ')} · ${data['eligible']} 个品种"),
                     Expanded(child: TabBarView(children: [
-                      _rows(data['dif_bottom'] as List<dynamic>? ?? const [], goldenReference: true),
-                      _rows(data['dif_top'] as List<dynamic>? ?? const []),
+                      _rows(data['dif_bottom'] as List<dynamic>? ?? const [], reference: '金叉'),
+                      _rows(data['dif_top'] as List<dynamic>? ?? const [], reference: '死叉'),
                       _rows(data['bottom'] as List<dynamic>),
                       _rows(data['top'] as List<dynamic>),
                     ])),
@@ -81,18 +81,20 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
     ),
   );
 
-  Widget _rows(List<dynamic> rows, {bool goldenReference = false}) {
+  Widget _rows(List<dynamic> rows, {String? reference}) {
     if (rows.isEmpty) return const Center(child: Text('暂无符合条件的信号'));
     return ListView.builder(
       itemCount: rows.length,
       itemBuilder: (context, index) {
         final row = rows[index] as Map<String, dynamic>;
         String number(String key) => (row[key] as num).toStringAsFixed(3);
+        String date(String key) => row[key].toString().replaceFirst('T', ' ');
+        final priceDate = row['reference_price_date'];
         return ListTile(
           title: Text("${row['name']} · ${row['symbol']}"),
           subtitle: Text(
-            "${goldenReference ? "上次金叉 ${row['previous_cross'].toString().replaceFirst('T', ' ')}\n" : ''}"
-            "${row['cross'].toString().replaceFirst('T', ' ')}\n"
+            "${reference != null && priceDate != null ? '参照$reference ${date('previous_cross')}\n前波极值 ${date('reference_price_date')}\n' : ''}"
+            "${date('cross')}\n"
             "价格 ${number('previous_price')} → ${number('price')} · DIF ${number('previous_dif')} → ${number('dif')}",
           ),
           isThreeLine: true,

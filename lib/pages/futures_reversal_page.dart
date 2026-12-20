@@ -25,11 +25,15 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Scaffold(
       appBar: AppBar(
         title: const Text('期货趋势反转'),
-        bottom: const TabBar(tabs: [Tab(text: '底背离'), Tab(text: '顶背离')]),
+        bottom: const TabBar(tabs: [
+          Tab(text: 'DIF 底背离'),
+          Tab(text: '金叉底背离'),
+          Tab(text: '死叉顶背离'),
+        ]),
       ),
       body: Column(
         children: [
@@ -61,6 +65,7 @@ class _FuturesReversalPageState extends State<FuturesReversalPage> {
                   children: [
                     Text("${data['updated_at'].toString().replaceFirst('T', ' ')} · ${data['eligible']} 个品种"),
                     Expanded(child: TabBarView(children: [
+                      _rows(data['dif_bottom'] as List<dynamic>? ?? const []),
                       _rows(data['bottom'] as List<dynamic>),
                       _rows(data['top'] as List<dynamic>),
                     ])),

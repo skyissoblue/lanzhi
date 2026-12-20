@@ -91,6 +91,14 @@ class ApiService {
     return _datedTrend('/api/futures-trend', null);
   }
 
+  Future<Map<String, dynamic>> getFuturesReversal(String period) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/futures-reversal',
+      queryParameters: {'period': period},
+    );
+    return response.data ?? {};
+  }
+
   Future<Map<String, dynamic>> getTrendPool([String? day]) async {
     return _datedTrend('/api/trend-pool', day);
   }

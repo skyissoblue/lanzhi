@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import 'futures_reversal_page.dart';
 
 class FuturesTrendPage extends StatefulWidget {
   const FuturesTrendPage({super.key});
@@ -21,7 +22,15 @@ class _FuturesTrendPageState extends State<FuturesTrendPage> {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('期货趋势'),
-        actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const FuturesReversalPage(),
+            )),
+            child: const Text('趋势反转'),
+          ),
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        ],
         bottom: const TabBar(tabs: [Tab(text: '多头'), Tab(text: '空头')]),
       ),
       body: FutureBuilder<Map<String, dynamic>>(

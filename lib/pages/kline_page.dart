@@ -78,6 +78,7 @@ class KlinePage extends StatefulWidget {
     this.apiService,
     this.through,
     this.futuresPeriod,
+    this.stockSequence = const [],
   });
 
   final String stockCode;
@@ -85,6 +86,7 @@ class KlinePage extends StatefulWidget {
   final ApiService? apiService;
   final String? through;
   final String? futuresPeriod;
+  final List<({String code, String? name})> stockSequence;
 
   @override
   State<KlinePage> createState() => _KlinePageState();
@@ -100,7 +102,17 @@ class _KlinePageState extends State<KlinePage> {
   late String? _futuresPeriod = widget.futuresPeriod;
   int _request = 0;
   bool? _favorite;
-  late final Future<void> _initialFavorite;
+  late Future<void> _initialFavorite;
+  late int _stockIndex = widget.stockSequence.indexWhere(
+    (stock) => stock.code == widget.stockCode,
+  );
+  String get _stockCode => _stockIndex < 0
+      ? widget.stockCode
+      : widget.stockSequence[_stockIndex].code;
+  String? get _stockName => _stockIndex < 0
+      ? widget.stockName
+      : widget.stockSequence[_stockIndex].name;
+  int _stockRevision = 0;
   bool _savingFavorite = false;
   static const _futuresPeriods = {
     '30m': '30分钟', '60m': '60分钟', '120m': '120分钟', '1d': '日K', '1w': '周K',
@@ -115,14 +127,15 @@ class _KlinePageState extends State<KlinePage> {
   }
 
   Future<void> _loadFavorite() async {
+    final revision = _stockRevision;
     try {
       final groups = await (widget.apiService ?? ApiService()).groupedWatchlist();
-      if (!mounted) return;
+      if (!mounted || revision != _stockRevision) return;
       setState(() {
         _favorite = groups.any((group) =>
             (group['stocks'] as List? ?? const [])
                 .whereType<Map>()
-                .any((row) => row['code'] == widget.stockCode));
+                .any((row) => row['code'] == _stockCode));
       });
     } catch (_) {
       // A tap can retry loading the collection state.
@@ -140,9 +153,9 @@ class _KlinePageState extends State<KlinePage> {
       if (favorite == null) throw StateError('Watchlist unavailable');
       final api = widget.apiService ?? ApiService();
       if (favorite) {
-        await api.removeWatchlist(widget.stockCode);
+        await api.removeWatchlist(_stockCode);
       } else {
-        await api.addWatchlist(widget.stockCode, widget.stockName ?? widget.stockCode);
+        await api.addWatchlist(_stockCode, _stockName ?? _stockCode);
       }
       if (!mounted) return;
       setState(() => _favorite = !favorite);
@@ -165,8 +178,8 @@ class _KlinePageState extends State<KlinePage> {
     final futuresPeriod = _futuresPeriod;
     try {
       final rows = await (futuresPeriod == null
-          ? api.getKline(widget.stockCode, through: widget.through)
-          : api.getFuturesKline(widget.stockCode, futuresPeriod));
+          ? api.getKline(_stockCode, through: widget.through)
+          : api.getFuturesKline(_stockCode, futuresPeriod));
       if (!mounted || request != _request) return;
       final through = widget.through;
       final bars = rows
@@ -202,6 +215,24 @@ class _KlinePageState extends State<KlinePage> {
         _loading = false;
       });
     }
+  }
+
+  void _switchStock(int step) {
+    final next = _stockIndex + step;
+    if (_savingFavorite || next < 0 || next >= widget.stockSequence.length) {
+      return;
+    }
+    setState(() {
+      _stockIndex = next;
+      _stockRevision++;
+      _favorite = null;
+      _dailyBars = [];
+      _data = [];
+      _loading = true;
+      _loadFailed = false;
+    });
+    _initialFavorite = _loadFavorite();
+    _loadAdjustedBars();
   }
 
   void _setFuturesPeriod(String period) {
@@ -263,7 +294,7 @@ class _KlinePageState extends State<KlinePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('${widget.stockName ?? '股票'} ${widget.stockCode}${_futuresPeriod == null ? ' · 前复权' : ''}'),
+      title: Text('${_stockName ?? '股票'} $_stockCode${_futuresPeriod == null ? ' · 前复权' : ''}'),
       actions: [
         IconButton(
           tooltip: _favorite == true ? '移出自选' : '加入自选',
@@ -295,6 +326,26 @@ class _KlinePageState extends State<KlinePage> {
     ),
     body: Column(
       children: [
+        if (_stockIndex >= 0 && widget.stockSequence.length > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              TextButton(
+                onPressed: _stockIndex > 0 && !_savingFavorite
+                    ? () => _switchStock(-1)
+                    : null,
+                child: const Text('上一只'),
+              ),
+              Text('${_stockIndex + 1} / ${widget.stockSequence.length}'),
+              TextButton(
+                onPressed: _stockIndex + 1 < widget.stockSequence.length &&
+                        !_savingFavorite
+                    ? () => _switchStock(1)
+                    : null,
+                child: const Text('下一只'),
+              ),
+            ],
+          ),
         Material(
           color: Colors.white,
           child: Padding(

@@ -79,6 +79,15 @@ class ApiService {
 
   final Dio _dio;
 
+  Future<Map<String, List<String>>> getConceptMemberships() async {
+    final response = await _dio
+        .get<Map<String, dynamic>>('/api/concept-memberships')
+        .timeout(const Duration(seconds: 15));
+    return (response.data ?? {}).map(
+      (code, names) => MapEntry(code, (names as List).cast<String>()),
+    );
+  }
+
   Future<Map<String, dynamic>> getConceptRps([String? day]) {
     return _datedTrend('/api/concept-rps', day);
   }

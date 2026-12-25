@@ -442,7 +442,14 @@ class _HomePageState extends ConsumerState<HomePage> {
           context,
           MaterialPageRoute(
             builder: (_) =>
-                KlinePage(stockCode: stock.code, stockName: stock.name),
+                KlinePage(
+                  stockCode: stock.code,
+                  stockName: stock.name,
+                  stockSequence: [
+                    for (final item in combo.stocks)
+                      (code: item.code, name: item.name),
+                  ],
+                ),
           ),
         ),
         onFavorite: (stock) async {

@@ -139,6 +139,15 @@ class _WatchlistPageState extends State<WatchlistPage> {
                             stockCode: asset == _Asset.futures ? code : code.split('.').first,
                             stockName: stock['name'] as String?,
                             futuresPeriod: asset == _Asset.futures ? '1d' : null,
+                            stockSequence: [
+                              for (final item in group['stocks'] as List)
+                                (
+                                  code: asset == _Asset.futures
+                                      ? '${item['code']}'
+                                      : '${item['code']}'.split('.').first,
+                                  name: item['name'] as String?,
+                                ),
+                            ],
                           ),
                         )).then((_) => reload());
                       },
